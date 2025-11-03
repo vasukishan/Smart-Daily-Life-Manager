@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Smart Daily Life Manager</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa6b2; --accent:#3b82f6; --glass: rgba(255,255,255,0.04);
+      --success:#16a34a; --danger:#ef4444; --glass-2: rgba(255,255,255,0.02);
+      font-synthesis: none;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;color:#e6eef6;background:linear-gradient(180deg,#071028 0%, #071a2a 100%);}
+    .app{display:grid;grid-template-columns:320px 1fr;gap:20px;min-height:100vh;padding:28px}
+    /* SIDEBAR */
+    .sidebar{background:linear-gradient(180deg,var(--card), rgba(10,18,28,0.9));border-radius:14px;padding:18px;box-shadow:0 6px 24px rgba(2,6,23,0.6);}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+    .logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#2563eb);display:grid;place-items:center;font-weight:700;color:white}
+    h1{font-size:16px;margin:0}
+    p.sub{margin:0;color:var(--muted);font-size:13px}
+    .nav{margin-top:18px;display:flex;flex-direction:column;gap:8px}
+    .nav button{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;border:0;background:transparent;color:var(--muted);cursor:pointer;text-align:left}
+    .nav button.active{background:linear-gradient(90deg,rgba(59,130,246,0.12), rgba(37,99,235,0.06));color:var(--accent)}
+    .search{margin-top:16px}
+    .search input{width:100%;padding:10px;border-radius:10px;border:0;background:var(--glass);color:inherit}
+    .small-card{margin-top:16px;background:var(--glass-2);padding:12px;border-radius:10px;font-size:13px}
+
+    /* MAIN */
+    .main{display:flex;flex-direction:column;gap:18px}
+    .topbar{display:flex;justify-content:space-between;align-items:center}
+    .welcome{display:flex;gap:14px;align-items:center}
+    .user{display:flex;flex-direction:column}
+    .user h2{margin:0;font-size:18px}
+    .controls{display:flex;gap:12px;align-items:center}
+    .btn{padding:8px 12px;border-radius:8px;border:0;background:var(--accent);color:white;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+    .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .card{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(2,6,23,0.6)}
+    .card h3{margin:0 0 8px 0}
+    .task-list{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;padding-right:6px}
+    .task{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent)}
+    .task .title{flex:1}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* notes */
+    .notes-grid{display:grid;grid-template-columns:1fr 320px;gap:16px}
+    textarea.note{width:100%;height:160px;padding:12px;border-radius:10px;background:var(--glass);border:0;color:inherit}
+
+    /* habits */
+    .habit{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;background:var(--glass)}
+
+    /* pomodoro */
+    .pomodoro{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center}
+    .timer{display:grid;place-items:center;width:120px;height:120px;border-radius:14px;background:linear-gradient(180deg,#06202f,#072033);font-size:22px}
+    .controls-small{display:flex;gap:8px}
+
+    /* responsive */
+    @media (max-width:900px){.app{grid-template-columns:1fr;padding:16px}.grid-3{grid-template-columns:1fr}.notes-grid{grid-template-columns:1fr}}
+    /* utilities */
+    .muted{color:var(--muted)}
+    .pill{padding:6px 8px;border-radius:999px;background:var(--glass);font-size:12px}
+    input,select,button{outline:none}
+    .list-controls{display:flex;gap:8px}
+    .todo-form{display:flex;gap:8px}
+    .todo-form input{flex:1;padding:8px;border-radius:8px;border:0;background:var(--glass)}
+    .icon{width:18px;height:18px;display:inline-block}
+    .tag{font-size:12px;padding:6px 8px;background:rgba(255,255,255,0.03);border-radius:8px}
+    .empty{color:var(--muted);font-size:13px}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">SL</div>
+      <div>
+        <h1>SmartLife</h1>
+        <p class="sub">Daily life manager — tasks, notes & habits</p>
+      </div>
+    </div>
+
+    <div class="search">
+      <input id="globalSearch" placeholder="Search tasks / notes..." />
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="active" data-view="dashboard">Dashboard</button>
+      <button data-view="tasks">Tasks</button>
+      <button data-view="notes">Notes</button>
+      <button data-view="habits">Habits</button>
+      <button data-view="pomodoro">Pomodoro</button>
+      <button data-view="settings">Settings</button>
+    </nav>
+
+    <div class="small-card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><div>
+      <div class="small">Today's focus</div>
+      <div style="font-weight:600">Complete project outline</div></div>
+      <div class="pill">3 tasks</div></div>
+      <div style="margin-top:10px;font-size:13px;color:var(--muted)">Tip: Use the Pomodoro timer to stay focused for 25-minute sprints.</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="welcome">
+        <div style="width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,#60a5fa,#1e40af);display:grid;place-items:center;color:white;font-weight:700">V</div>
+        <div class="user"><h2>Hello, Vasuki</h2><div class="muted">Plan your day & own it</div></div>
+      </div>
+
+      <div class="controls">
+        <div class="small muted" id="dateDisplay"></div>
+        <button class="btn" id="notifyBtn">Enable reminders</button>
+        <button class="btn ghost" id="exportBtn">Export Data</button>
+      </div>
+    </div>
+
+    <section class="grid-3">
+      <div class="card" id="tasksCard">
+        <h3>Tasks</h3>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <div class="list-controls">
+            <select id="filterStatus">
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="done">Done</option>
+            </select>
+            <select id="sortTasks">
+              <option value="created">Newest</option>
+              <option value="due">Due date</option>
+            </select>
+          </div>
+          <div class="muted small">Total: <span id="taskCount">0</span></div>
+        </div>
+
+        <div class="task-list" id="taskList"></div>
+
+        <form id="todoForm" class="todo-form" onsubmit="return false;">
+          <input id="todoInput" placeholder="Add a new task (press Enter)" />
+          <select id="priority">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+          <input id="dueDate" type="date" />
+          <button class="btn" id="addTodo">Add</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Notes</h3>
+        <div class="small muted">Quick capture</div>
+        <textarea id="noteText" class="note" placeholder="Write a note... (title:body or just notes)"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="saveNote">Save note</button><button class="btn ghost" id="clearNotes">Clear all</button></div>
+        <div style="margin-top:12px" id="notesList"></div>
+      </div>
+
+      <div class="card">
+        <h3>Today's Summary</h3>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+          <div class="small">Completed today: <strong id="doneToday">0</strong></div>
+          <div class="small">Active tasks: <strong id="activeToday">0</strong></div>
+          <div class="small">Streak (habit): <strong id="streakDisp">0</strong></div>
+          <div style="margin-top:8px" class="small muted">Quick actions</div>
+          <div style="display:flex;gap:8px;margin-top:6px">
+            <button class="btn" id="startFocus">Start 25m Focus</button>
+            <button class="btn ghost" id="addSample">Add sample tasks</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="notes-grid">
+      <div class="card">
+        <h3>Habits</h3>
+        <div id="habitsList"></div>
+        <div style="margin-top:10px;display:flex;gap:8px"><input id="habitName" placeholder="New habit name" style="flex:1;padding:8px;border-radius:8px;border:0;background:var(--glass)"/><button class="btn" id="addHabit">Add</button></div>
+      </div>
+
+      <div class="card">
+        <h3>Pomodoro</h3>
+        <div class="pomodoro">
+          <div class="timer" id="timerDisp">25:00</div>
+          <div>
+            <div class="small muted">Mode</div>
+            <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="startPom">Start</button><button class="btn ghost" id="pausePom">Pause</button><button class="btn ghost" id="resetPom">Reset</button></div>
+            <div style="margin-top:12px" class="small muted">Settings</div>
+            <div style="display:flex;gap:8px;margin-top:8px"><input id="pomMinutes" type="number" min="1" value="25" style="width:80px;padding:8px;border-radius:8px;border:0;background:var(--glass)"/> minutes</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div style="display:flex;gap:16px;align-items:center">
+      <div class="card" style="flex:1">
+        <h3>Analytics (simple)</h3>
+        <div style="display:flex;gap:12px;margin-top:8px">
+          <div style="flex:1" class="small-card card"><div class="small">Tasks this week</div><div style="font-weight:600;font-size:22px" id="weekTasks">0</div></div>
+          <div style="flex:1" class="small-card card"><div class="small">Notes</div><div style="font-weight:600;font-size:22px" id="notesCount">0</div></div>
+          <div style="flex:1" class="small-card card"><div class="small">Habits</div><div style="font-weight:600;font-size:22px" id="habCount">0</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="width:320px">
+        <h3>Backup</h3>
+        <div class="small muted">Data is stored locally in your browser using localStorage.</div>
+        <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="backupExport">Export JSON</button><button class="btn ghost" id="backupImport">Import</button></div>
+        <input type="file" id="importFile" style="display:none" accept="application/json" />
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// --- Utilities & Persistence ---
+const STORAGE_KEY = 'smartlife_v1';
+let state = { tasks:[], notes:[], habits:[], pomodoro:{minutes:25,remaining:1500,isRunning:false,interval:null}, settings:{notify:false}};
+
+function loadState(){
+  try{const j = localStorage.getItem(STORAGE_KEY); if(j){state = JSON.parse(j);} }catch(e){console.error(e)}
+}
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); }
+
+// --- Date display ---
+function updateDate(){ const d = new Date(); document.getElementById('dateDisplay').textContent = d.toLocaleString(); }
+setInterval(updateDate,1000); updateDate();
+
+// --- Search & Navigation ---
+document.getElementById('globalSearch').addEventListener('input', (e)=>{ renderAll(); });
+Array.from(document.querySelectorAll('#nav button')).forEach(btn=>{btn.addEventListener('click', ()=>{
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+  // Views could toggle but for simplicity we keep everything in one page and highlight
+})});
+
+// --- Tasks ---
+const taskListEl = document.getElementById('taskList');
+function renderTasks(){
+  const filter = document.getElementById('filterStatus').value;
+  const search = document.getElementById('globalSearch').value.toLowerCase();
+  const sorted = [...state.tasks];
+  const sortBy = document.getElementById('sortTasks').value;
+  if(sortBy==='due') sorted.sort((a,b)=> new Date(a.due||0)-new Date(b.due||0)); else sorted.sort((a,b)=> b.created - a.created);
+  taskListEl.innerHTML='';
+  const filtered = sorted.filter(t=>{
+    if(filter==='active' && t.done) return false;
+    if(filter==='done' && !t.done) return false;
+    if(search){ return (t.title||'').toLowerCase().includes(search) || (t.desc||'').toLowerCase().includes(search); }
+    return true;
+  });
+  document.getElementById('taskCount').textContent = filtered.length;
+  if(filtered.length===0){ taskListEl.innerHTML = '<div class="empty">No tasks — add one below</div>'; return; }
+  filtered.forEach(t=>{
+    const el = document.createElement('div'); el.className='task';
+    el.innerHTML = `
+      <input type="checkbox" ${t.done? 'checked' : ''} data-id="${t.id}" />
+      <div class="title">
+        <div style="display:flex;align-items:center;gap:8px"><div style="font-weight:600">${escapeHtml(t.title)}</div><div class="small muted">${t.priority}</div></div>
+        <div class="small muted">${t.due? 'Due: '+t.due : ''}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button data-action="edit" data-id="${t.id}" class="btn ghost">Edit</button>
+        <button data-action="delete" data-id="${t.id}" class="btn ghost" style="border-color:var(--danger);color:var(--muted)">Delete</button>
+      </div>`;
+    taskListEl.appendChild(el);
+  });
+}
+
+document.getElementById('todoForm').addEventListener('submit', addTaskFromForm);
+document.getElementById('addTodo').addEventListener('click', addTaskFromForm);
+function addTaskFromForm(e){
+  const title = document.getElementById('todoInput').value.trim(); if(!title) return;
+  const priority = document.getElementById('priority').value;
+  const due = document.getElementById('dueDate').value || null;
+  const task = { id: Date.now().toString(), title, priority, due, done:false, created: Date.now() };
+  state.tasks.push(task); saveState(); document.getElementById('todoInput').value=''; document.getElementById('dueDate').value='';
+}
+
+taskListEl.addEventListener('change', (e)=>{ if(e.target.type==='checkbox'){ const id = e.target.dataset.id; const t = state.tasks.find(x=>x.id===id); if(t){ t.done = e.target.checked; saveState(); } }});
+
+taskListEl.addEventListener('click', (e)=>{
+  const action = e.target.dataset.action; const id = e.target.dataset.id; if(!action) return;
+  if(action==='delete'){ state.tasks = state.tasks.filter(x=>x.id!==id); saveState(); }
+  if(action==='edit'){ const t = state.tasks.find(x=>x.id===id); if(!t) return; const newTitle = prompt('Edit task title', t.title); if(newTitle!==null){ t.title = newTitle; saveState(); }}
+});
+
+// --- Notes ---
+function renderNotes(){ const list = document.getElementById('notesList'); list.innerHTML=''; const search = document.getElementById('globalSearch').value.toLowerCase(); const notes = state.notes.filter(n=>!search || (n.title+ ' ' + n.body).toLowerCase().includes(search)); if(!notes.length){ list.innerHTML='<div class="empty">No notes</div>'; } else { notes.slice().reverse().forEach(n=>{ const el=document.createElement('div'); el.className='small-card'; el.style.marginTop='8px'; el.innerHTML = `<div style="display:flex;justify-content:space-between"><div style="font-weight:600">${escapeHtml(n.title||'Note')}</div><div class="muted small">${new Date(n.created).toLocaleString()}</div></div><div style="margin-top:6px" class="muted">${escapeHtml(n.body).slice(0,200)}</div><div style="display:flex;gap:8px;margin-top:8px"><button data-id="${n.id}" data-action="open" class="btn ghost">Open</button><button data-id="${n.id}" data-action="del" class="btn ghost">Delete</button></div>`; list.appendChild(el); }) }
+}
+
+document.getElementById('saveNote').addEventListener('click', ()=>{
+  const raw = document.getElementById('noteText').value.trim(); if(!raw) return alert('Note is empty');
+  let title=''; let body=raw;
+  if(raw.includes(':')){ const idx = raw.indexOf(':'); title = raw.substring(0,idx).trim(); body = raw.substring(idx+1).trim(); }
+  const note = {id:Date.now().toString(),title,body,created:Date.now()}; state.notes.push(note); document.getElementById('noteText').value=''; saveState();
+});
+
+document.getElementById('notesList').addEventListener('click', (e)=>{ const id=e.target.dataset.id; const action=e.target.dataset.action; if(!action) return; if(action==='del'){ state.notes = state.notes.filter(n=>n.id!==id); saveState(); } if(action==='open'){ const n = state.notes.find(x=>x.id===id); if(n) alert((n.title? n.title + '\n---\n':'') + n.body); } });
+
+document.getElementById('clearNotes').addEventListener('click', ()=>{ if(confirm('Clear all notes?')){ state.notes=[]; saveState(); }});
+
+// --- Habits ---
+function renderHabits(){ const el = document.getElementById('habitsList'); el.innerHTML=''; if(state.habits.length===0){ el.innerHTML='<div class="empty">No habits yet</div>'; return; }
+  state.habits.forEach(h=>{ const node = document.createElement('div'); node.className='habit'; node.innerHTML = `<div style="display:flex;gap:10px;align-items:center"><div style="font-weight:600">${escapeHtml(h.name)}</div><div class="muted small">Streak: ${h.streak||0}</div></div><div style="display:flex;gap:8px"><button data-action="done" data-id="${h.id}" class="btn ghost">Done</button><button data-action="del" data-id="${h.id}" class="btn ghost">Delete</button></div>`; el.appendChild(node); });
+}
+
+document.getElementById('addHabit').addEventListener('click', ()=>{ const name = document.getElementById('habitName').value.trim(); if(!name) return; state.habits.push({id:Date.now().toString(),name,streak:0,lastDone:0}); document.getElementById('habitName').value=''; saveState(); });
+
+document.getElementById('habitsList').addEventListener('click',(e)=>{ const act=e.target.dataset.action; const id=e.target.dataset.id; if(!act) return; if(act==='del'){ state.habits = state.habits.filter(x=>x.id!==id); saveState(); } if(act==='done'){ const h = state.habits.find(x=>x.id===id); if(!h) return; const today = new Date().toDateString(); if(new Date(h.lastDone).toDateString() === today){ alert('Already marked done today'); return; } h.lastDone = Date.now(); h.streak = (h.streak||0)+1; saveState(); }});
+
+// --- Pomodoro ---
+const timerDisp = document.getElementById('timerDisp');
+function formatTime(sec){ const m = Math.floor(sec/60).toString().padStart(2,'0'); const s = Math.floor(sec%60).toString().padStart(2,'0'); return `${m}:${s}`; }
+
+document.getElementById('startPom').addEventListener('click', ()=>{
+  const mins = parseInt(document.getElementById('pomMinutes').value) || 25; state.pomodoro.minutes = mins; if(!state.pomodoro.isRunning){ startTimer(mins*60); }
+});
+document.getElementById('pausePom').addEventListener('click', pauseTimer);
+document.getElementById('resetPom').addEventListener('click', ()=>{ resetTimer(); });
+
+function startTimer(sec){ if(state.pomodoro.interval) clearInterval(state.pomodoro.interval); state.pomodoro.remaining = sec; state.pomodoro.isRunning = true; state.pomodoro.interval = setInterval(()=>{ state.pomodoro.remaining--; timerDisp.textContent = formatTime(state.pomodoro.remaining); if(state.pomodoro.remaining<=0){ clearInterval(state.pomodoro.interval); state.pomodoro.isRunning=false; notify('Pomodoro complete! Take a break.'); }
+  saveState(); },1000); saveState(); }
+function pauseTimer(){ if(state.pomodoro.interval) clearInterval(state.pomodoro.interval); state.pomodoro.isRunning=false; saveState(); }
+function resetTimer(){ if(state.pomodoro.interval) clearInterval(state.pomodoro.interval); state.pomodoro.remaining = state.pomodoro.minutes * 60; state.pomodoro.isRunning=false; timerDisp.textContent = formatTime(state.pomodoro.remaining); saveState(); }
+
+// --- Notifications ---
+async function enableNotifications(){ if(!('Notification' in window)){ alert('Notifications not supported'); return; } const p = await Notification.requestPermission(); if(p==='granted'){ state.settings.notify=true; saveState(); alert('Notifications enabled'); } }
+function notify(msg){ if(state.settings.notify && 'Notification' in window && Notification.permission==='granted') new Notification(msg); }
+
+// --- Backup / Export ---
+document.getElementById('backupExport').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(state, null, 2)],{type:'application/json'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='smartlife-backup.json'; a.click(); URL.revokeObjectURL(url);
+});
+
+document.getElementById('backupImport').addEventListener('click', ()=>{ document.getElementById('importFile').click(); });
+document.getElementById('importFile').addEventListener('change', (e)=>{
+  const f = e.target.files[0]; if(!f) return; const reader = new FileReader(); reader.onload = ()=>{ try{ const parsed = JSON.parse(reader.result); state = parsed; saveState(); alert('Imported'); }catch(err){ alert('Invalid file'); } }; reader.readAsText(f);
+});
+
+// --- Export data button (raw) ---
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const text = JSON.stringify(state, null, 2); navigator.clipboard.writeText(text).then(()=>alert('Data copied to clipboard'));
+});
+
+// --- Utility & render ---
+function escapeHtml(s){ if(!s) return ''; return s.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"}[c])); }
+
+function renderAll(){ renderTasks(); renderNotes(); renderHabits(); updateSummary(); timerDisp.textContent = formatTime(state.pomodoro.remaining ?? (state.pomodoro.minutes*60)); document.getElementById('notesCount').textContent = state.notes.length; document.getElementById('habCount').textContent = state.habits.length; document.getElementById('weekTasks').textContent = state.tasks.length; }
+
+function updateSummary(){ const done = state.tasks.filter(t=>t.done).length; const active = state.tasks.filter(t=>!t.done).length; document.getElementById('doneToday').textContent = done; document.getElementById('activeToday').textContent = active; const streak = state.habits.reduce((s,h)=>s + (h.streak||0),0); document.getElementById('streakDisp').textContent = streak; document.getElementById('taskCount').textContent = state.tasks.length; document.getElementById('notesCount').textContent = state.notes.length; document.getElementById('habCount').textContent = state.habits.length; }
+
+// --- small helpers ---
+document.getElementById('filterStatus').addEventListener('change', renderTasks);
+document.getElementById('sortTasks').addEventListener('change', renderTasks);
+document.getElementById('notifyBtn').addEventListener('click', enableNotifications);
+document.getElementById('addSample').addEventListener('click', ()=>{ state.tasks.push({id:Date.now().toString(),title:'Finish report',priority:'high',due:null,done:false,created:Date.now()}); state.tasks.push({id:(Date.now()+1).toString(),title:'Buy groceries',priority:'medium',due:null,done:false,created:Date.now()}); saveState(); });
+
+// initialization
+loadState(); if(!state.pomodoro.remaining) state.pomodoro.remaining = state.pomodoro.minutes * 60; renderAll();
+
+// keep autosave
+setInterval(()=>saveState(), 5000);
+
+</script>
+</body>
+</html>
